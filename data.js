@@ -14,7 +14,7 @@ window.WEDDING_CONFIG = {
 
   // 👇 DÁN LINK GOOGLE APPS SCRIPT WEB APP VÀO ĐÂY ĐỂ 2 VỢ CHỒNG ĐỒNG BỘ TỰ ĐỘNG
   // (Ví dụ: "https://script.google.com/macros/s/AKfycb.../exec")
-  googleSheetUrl: "",
+  googleSheetUrl: "https://script.google.com/macros/s/AKfycbx1EJwaUpPi4La5YWTn8mfbX2YDzs4yJ7viPBQSjY81uq_FJ8g7v184q9m0gEeK1QT3Ww/exec",
 
   // Khóa lưu dữ liệu trên trình duyệt (localStorage)
   storageKey: "wedding_checklist_data_v1",
