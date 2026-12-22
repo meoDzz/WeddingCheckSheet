@@ -8,9 +8,12 @@
 
   const CONFIG = window.WEDDING_CONFIG || {
     password: "1234",
+    googleSheetUrl: "",
     storageKey: "wedding_checklist_data_v1",
     authStorageKey: "wedding_checklist_auth_v1",
     authSessionKey: "wedding_checklist_auth_session_v1",
+    cloudUrlStorageKey: "wedding_checklist_gsheet_url_v1",
+    cloudVersionStorageKey: "wedding_checklist_gsheet_ver_v1",
     assignees: ["VỢ", "CHỒNG", "CẢ 2", "BỐ MẸ VỢ", "BỐ MẸ CHỒNG"]
   };
 
@@ -27,6 +30,13 @@
   let undoSnapshot = null;
   let toastTimer = null;
 
+  // Cloud sync (Google Sheet) runtime state
+  let cloudVersion = loadCloudVersion();
+  let cloudSaveTimer = null;
+  let cloudSyncInFlight = false;
+  let cloudDirty = false;
+  let cloudPollInterval = null;
+
   // ==================== DOM REFS ====================
   const el = {
     lockScreen: document.getElementById("lock-screen"),
@@ -42,6 +52,9 @@
     editableSubtitle: document.getElementById("editable-subtitle"),
     weddingDateInput: document.getElementById("wedding-date-input"),
     countdownBadge: document.getElementById("countdown-badge"),
+    cloudSyncPill: document.getElementById("cloud-sync-pill"),
+    cloudSyncText: document.getElementById("cloud-sync-text"),
+    syncNowBtn: document.getElementById("sync-now-btn"),
     openSyncBtn: document.getElementById("open-sync-btn"),
     printBtn: document.getElementById("print-btn"),
     lockBtn: document.getElementById("lock-btn"),
@@ -121,6 +134,12 @@
     linkNoteInput: document.getElementById("link-note-input"),
 
     modalSync: document.getElementById("modal-sync"),
+    gsheetUrlInput: document.getElementById("gsheet-url-input"),
+    gsheetConnectBtn: document.getElementById("gsheet-connect-btn"),
+    gsheetPullBtn: document.getElementById("gsheet-pull-btn"),
+    gsheetPushBtn: document.getElementById("gsheet-push-btn"),
+    gsheetDisconnectBtn: document.getElementById("gsheet-disconnect-btn"),
+    gsheetStatusMsg: document.getElementById("gsheet-status-msg"),
     exportJsonBtn: document.getElementById("export-json-btn"),
     importJsonInput: document.getElementById("import-json-input"),
     exportCsvBtn: document.getElementById("export-csv-btn"),
@@ -221,20 +240,236 @@
     }
   }
 
-  function saveState() {
+  function getCloudUrl() {
+    try {
+      const override = localStorage.getItem(CONFIG.cloudUrlStorageKey || "wedding_checklist_gsheet_url_v1");
+      if (override !== null) return override.trim();
+    } catch (_) {}
+    return String(CONFIG.googleSheetUrl || "").trim();
+  }
+
+  function setCloudUrlOverride(url) {
+    try {
+      const key = CONFIG.cloudUrlStorageKey || "wedding_checklist_gsheet_url_v1";
+      const trimmed = String(url || "").trim();
+      if (trimmed) localStorage.setItem(key, trimmed);
+      else localStorage.setItem(key, "");
+    } catch (_) {}
+  }
+
+  function loadCloudVersion() {
+    try {
+      return Number(localStorage.getItem(CONFIG.cloudVersionStorageKey || "wedding_checklist_gsheet_ver_v1")) || 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  function saveCloudVersion(v) {
+    cloudVersion = Number(v) || 0;
+    try {
+      localStorage.setItem(CONFIG.cloudVersionStorageKey || "wedding_checklist_gsheet_ver_v1", String(cloudVersion));
+    } catch (_) {}
+  }
+
+  function formatTimeHHMM(dateObj) {
+    const d = dateObj || new Date();
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+
+  function setCloudPill(mode, text) {
+    if (!el.cloudSyncPill || !el.cloudSyncText) return;
+    el.cloudSyncPill.classList.remove("is-local", "is-synced", "is-syncing", "is-error");
+    el.cloudSyncPill.classList.add(mode);
+    el.cloudSyncText.textContent = text;
+    if (el.syncNowBtn) {
+      el.syncNowBtn.hidden = !getCloudUrl();
+    }
+  }
+
+  function setGsheetModalStatus(msg, type = "") {
+    if (!el.gsheetStatusMsg) return;
+    el.gsheetStatusMsg.classList.remove("is-ok", "is-err");
+    if (type === "ok") el.gsheetStatusMsg.classList.add("is-ok");
+    if (type === "err") el.gsheetStatusMsg.classList.add("is-err");
+    el.gsheetStatusMsg.textContent = msg;
+  }
+
+  function saveState(options = {}) {
+    const syncToCloud = options.syncToCloud !== false;
     try {
       localStorage.setItem(CONFIG.storageKey, JSON.stringify(state));
-      const now = new Date();
-      const hh = String(now.getHours()).padStart(2, "0");
-      const mm = String(now.getMinutes()).padStart(2, "0");
+      const hhmm = formatTimeHHMM(new Date());
       if (el.saveIndicator) {
-        el.saveIndicator.textContent = `Đã tự động lưu lúc ${hh}:${mm}`;
+        el.saveIndicator.textContent = getCloudUrl()
+          ? `Đã lưu tạm lúc ${hhmm} • Đang chờ đồng bộ Sheet...`
+          : `Đã tự động lưu trên máy lúc ${hhmm}`;
       }
     } catch (err) {
       if (el.saveIndicator) {
         el.saveIndicator.textContent = "Không thể lưu vào trình duyệt";
       }
     }
+
+    if (syncToCloud && getCloudUrl()) {
+      cloudDirty = true;
+      scheduleCloudSave();
+    }
+  }
+
+  function scheduleCloudSave() {
+    if (!getCloudUrl()) return;
+    clearTimeout(cloudSaveTimer);
+    setCloudPill("is-syncing", "Đang lưu Google Sheet...");
+    cloudSaveTimer = setTimeout(() => {
+      pushToGoogleSheet(false);
+    }, 1100);
+  }
+
+  async function pullFromGoogleSheet(options = {}) {
+    const url = getCloudUrl();
+    if (!url) {
+      setCloudPill("is-local", "Lưu trên máy");
+      return { ok: false, reason: "no-url" };
+    }
+    if (cloudSyncInFlight) return { ok: false, reason: "busy" };
+
+    const silent = Boolean(options.silent);
+    const forceReplace = Boolean(options.forceReplace);
+
+    cloudSyncInFlight = true;
+    if (!silent) setCloudPill("is-syncing", "Đang tải từ Sheet...");
+
+    try {
+      const sep = url.includes("?") ? "&" : "?";
+      const resp = await fetch(`${url}${sep}action=get&_t=${Date.now()}`, {
+        method: "GET",
+        redirect: "follow"
+      });
+      const json = await resp.json();
+      if (!json || !json.ok) {
+        throw new Error(json?.error || "Phản hồi Google Sheet không hợp lệ");
+      }
+
+      const serverVer = Number(json.version) || 0;
+      const hhmm = formatTimeHHMM(new Date());
+
+      if (json.hasData && json.data && (forceReplace || serverVer > cloudVersion || cloudVersion === 0)) {
+        const fallback = deepClone(window.DEFAULT_WEDDING_DATA);
+        state = normalizeState(json.data, fallback);
+        saveCloudVersion(serverVer);
+        saveState({ syncToCloud: false });
+        renderAll();
+        setCloudPill("is-synced", `Google Sheet • ${hhmm}`);
+        if (el.saveIndicator) el.saveIndicator.textContent = `Đã đồng bộ Google Sheet lúc ${hhmm}`;
+        if (!silent) showToast("Đã tải dữ liệu mới nhất từ Google Sheet!");
+      } else if (!json.hasData) {
+        // Sheet mới trống: tự đẩy dữ liệu hiện có lên làm bản v1
+        setCloudPill("is-synced", `Sheet mới • ${hhmm}`);
+        cloudSyncInFlight = false;
+        return await pushToGoogleSheet(true, { silent });
+      } else {
+        setCloudPill("is-synced", `Google Sheet • ${hhmm}`);
+        if (el.saveIndicator) el.saveIndicator.textContent = `Đã đồng bộ Google Sheet lúc ${hhmm}`;
+        if (!silent) showToast("Dữ liệu trên máy đã là bản mới nhất!");
+      }
+
+      return { ok: true, version: serverVer };
+    } catch (err) {
+      console.warn("Lỗi tải từ Google Sheet:", err);
+      setCloudPill("is-error", "Lỗi đồng bộ Sheet");
+      if (!silent) showToast("Không kết nối được Google Sheet. Kiểm tra lại link Web App!");
+      return { ok: false, error: err };
+    } finally {
+      cloudSyncInFlight = false;
+    }
+  }
+
+  async function pushToGoogleSheet(force = false, options = {}) {
+    const url = getCloudUrl();
+    if (!url) return { ok: false, reason: "no-url" };
+    if (cloudSyncInFlight) {
+      cloudDirty = true;
+      return { ok: false, reason: "busy" };
+    }
+
+    const silent = Boolean(options.silent);
+    cloudSyncInFlight = true;
+    cloudDirty = false;
+    setCloudPill("is-syncing", "Đang lưu Google Sheet...");
+
+    try {
+      // Dùng text/plain để tránh CORS preflight OPTIONS của Google Apps Script
+      const resp = await fetch(url, {
+        method: "POST",
+        redirect: "follow",
+        headers: {
+          "Content-Type": "text/plain;charset=utf-8"
+        },
+        body: JSON.stringify({
+          action: "save",
+          baseVersion: cloudVersion,
+          force: Boolean(force),
+          data: state
+        })
+      });
+      const json = await resp.json();
+
+      if (json && json.conflict) {
+        cloudSyncInFlight = false;
+        const loadServer = confirm(
+          "Máy kia vừa lưu một bản cập nhật mới hơn trên Google Sheet!\n\n" +
+          "• Bấm OK để TẢI bản mới nhất từ Google Sheet (khuyên dùng).\n" +
+          "• Bấm Cancel để GHI ĐÈ Google Sheet bằng dữ liệu trên máy này."
+        );
+        if (loadServer) {
+          const fallback = deepClone(window.DEFAULT_WEDDING_DATA);
+          state = normalizeState(json.data, fallback);
+          saveCloudVersion(json.serverVersion);
+          saveState({ syncToCloud: false });
+          renderAll();
+          setCloudPill("is-synced", `Google Sheet • ${formatTimeHHMM()}`);
+          showToast("Đã tải bản mới nhất từ máy kia!");
+          return { ok: true };
+        }
+        return await pushToGoogleSheet(true, options);
+      }
+
+      if (!json || !json.ok) {
+        throw new Error(json?.error || "Không lưu được lên Google Sheet");
+      }
+
+      saveCloudVersion(json.version);
+      const hhmm = formatTimeHHMM(new Date());
+      setCloudPill("is-synced", `Google Sheet • ${hhmm}`);
+      if (el.saveIndicator) el.saveIndicator.textContent = `Đã lưu Google Sheet lúc ${hhmm}`;
+      if (!silent && options.notifySuccess) showToast("Đã đẩy dữ liệu lên Google Sheet!");
+      return { ok: true, version: json.version };
+    } catch (err) {
+      console.warn("Lỗi lưu lên Google Sheet:", err);
+      setCloudPill("is-error", "Lỗi lưu Google Sheet");
+      if (!silent) showToast("Chưa lưu được lên Google Sheet (đã lưu tạm trên máy).");
+      return { ok: false, error: err };
+    } finally {
+      cloudSyncInFlight = false;
+      if (cloudDirty) {
+        scheduleCloudSave();
+      }
+    }
+  }
+
+  function startCloudAutoRefresh() {
+    if (cloudPollInterval) clearInterval(cloudPollInterval);
+    cloudPollInterval = setInterval(() => {
+      if (document.hidden || el.appShell.hidden) return;
+      if (!getCloudUrl() || cloudSyncInFlight || cloudDirty) return;
+      // Không kéo dữ liệu khi người dùng đang gõ trong ô input/textarea
+      const tag = document.activeElement?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || document.activeElement?.isContentEditable) {
+        return;
+      }
+      pullFromGoogleSheet({ silent: true });
+    }, 30000);
   }
 
   function parseMoney(raw) {
@@ -379,6 +614,12 @@
     el.lockError.hidden = true;
     el.passwordInput.value = "";
     renderAll();
+    if (getCloudUrl()) {
+      pullFromGoogleSheet({ silent: true });
+      startCloudAutoRefresh();
+    } else {
+      setCloudPill("is-local", "Lưu trên máy");
+    }
   }
 
   function lockApp() {
@@ -428,6 +669,12 @@
       el.lockScreen.hidden = true;
       el.appShell.hidden = false;
       renderAll();
+      if (getCloudUrl()) {
+        pullFromGoogleSheet({ silent: true });
+        startCloudAutoRefresh();
+      } else {
+        setCloudPill("is-local", "Lưu trên máy");
+      }
     } else {
       el.lockScreen.hidden = false;
       el.appShell.hidden = true;
@@ -547,16 +794,23 @@
     const cashInHand = currentFunds - totalOut;
     el.cashInHandSub.classList.toggle("is-over", currentFunds > 0 && cashInHand < 0);
     if (currentFunds === 0 && totalOut === 0) {
-      el.cashInHandSub.textContent = "Còn trong tay sau cọc & thanh toán: 0 ₫";
+      el.cashInHandSub.textContent = "Tiền mặt còn lại (Ban đầu − Đã cọc − Đã TT): 0 ₫";
     } else if (cashInHand >= 0) {
-      el.cashInHandSub.textContent = `Còn trong tay sau cọc & thanh toán: ${formatVnd(cashInHand)}`;
+      el.cashInHandSub.textContent = `Tiền mặt còn lại (Ban đầu − Đã cọc − Đã TT): ${formatVnd(cashInHand)}`;
     } else {
-      el.cashInHandSub.textContent = `Đã chi vượt tiền đang có: -${formatVnd(Math.abs(cashInHand))}`;
+      el.cashInHandSub.textContent = `Đã chi vượt vốn ban đầu: -${formatVnd(Math.abs(cashInHand))}`;
     }
 
-    el.totalResourcesSub.textContent = `Tổng nguồn lực (Đang có + Tiền mừng): ${formatVnd(totalResources)}`;
+    if (expectedGifts > 0 && totalCost > 0) {
+      const coverPct = Math.round((expectedGifts / totalCost) * 100);
+      el.totalResourcesSub.textContent = `Ước tính thu hồi ${coverPct}% tổng chi (không cộng vào vốn ban đầu)`;
+    } else if (expectedGifts > 0) {
+      el.totalResourcesSub.textContent = `Vốn ban đầu + Tiền mừng dự tính: ${formatVnd(totalResources)}`;
+    } else {
+      el.totalResourcesSub.textContent = "Chỉ tính tham khảo sau cưới (không cộng vào vốn ban đầu)";
+    }
 
-    // Cân đối trước & sau tiền mừng
+    // Cân đối vốn ban đầu (trước cưới) & tham khảo sau cưới (nếu cộng tiền mừng)
     const beforeGifts = currentFunds - totalCost;
     const afterGifts = totalResources - totalCost;
 
@@ -578,22 +832,22 @@
     setBalanceEl(el.balanceBeforeGifts, beforeGifts, currentFunds > 0 || totalCost > 0);
     setBalanceEl(el.balanceAfterGifts, afterGifts, totalResources > 0 || totalCost > 0);
 
-    // Thanh mức sử dụng so với Tiền đang có + cảnh báo quá tay
+    // Thanh mức sử dụng so với Vốn ban đầu + cảnh báo quá tay
     el.budgetStatusBox.classList.remove("is-safe", "is-warn", "is-danger");
     el.budgetAlertBadge.classList.remove("badge-neutral", "badge-safe", "badge-warn", "badge-danger");
     el.budgetUsageFill.classList.remove("progress-fill-safe", "progress-fill-warn", "progress-fill-danger");
 
     if (currentFunds <= 0) {
       el.budgetAlertBadge.classList.add("badge-neutral");
-      el.budgetAlertBadge.textContent = totalCost > 0 ? "Nhập tiền đang có để kiểm soát" : "Chưa đặt hạn mức";
+      el.budgetAlertBadge.textContent = totalCost > 0 ? "Nhập vốn ban đầu để kiểm soát" : "Chưa nhập vốn ban đầu";
       el.budgetUsageFill.style.width = "0%";
-      el.budgetUsageLabel.textContent = "Chưa có hạn mức";
+      el.budgetUsageLabel.textContent = "Chưa có vốn ban đầu";
       return;
     }
 
     const pct = Math.round((totalCost / currentFunds) * 100);
     el.budgetUsageFill.style.width = `${Math.min(100, pct)}%`;
-    el.budgetUsageLabel.textContent = `${pct}% tiền đang có`;
+    el.budgetUsageLabel.textContent = `${pct}% vốn ban đầu`;
 
     if (totalCost > currentFunds) {
       el.budgetStatusBox.classList.add("is-danger");
@@ -603,7 +857,7 @@
     } else if (pct >= 85) {
       el.budgetStatusBox.classList.add("is-warn");
       el.budgetAlertBadge.classList.add("badge-warn");
-      el.budgetAlertBadge.textContent = `Sắp chạm hạn mức (${pct}%)`;
+      el.budgetAlertBadge.textContent = `Sắp chạm vốn ban đầu (${pct}%)`;
       el.budgetUsageFill.classList.add("progress-fill-warn");
     } else {
       el.budgetStatusBox.classList.add("is-safe");
@@ -1539,8 +1793,81 @@
     return str;
   }
 
+  function openSyncModal() {
+    const url = getCloudUrl();
+    el.gsheetUrlInput.value = url;
+    if (url) {
+      setGsheetModalStatus(`Đang kết nối Google Sheet (phiên bản đồng bộ v${cloudVersion})`, "ok");
+    } else {
+      setGsheetModalStatus("Chưa kết nối Google Sheet — dữ liệu hiện chỉ lưu trên trình duyệt này.");
+    }
+    openModal(el.modalSync);
+  }
+
   function bindSyncEvents() {
-    el.openSyncBtn.addEventListener("click", () => openModal(el.modalSync));
+    el.openSyncBtn.addEventListener("click", openSyncModal);
+    el.cloudSyncPill.addEventListener("click", openSyncModal);
+    el.syncNowBtn.addEventListener("click", () => pullFromGoogleSheet({ silent: false }));
+
+    el.gsheetConnectBtn.addEventListener("click", async () => {
+      const url = el.gsheetUrlInput.value.trim();
+      if (!url || !/^https:\/\/script\.google\.com\//i.test(url)) {
+        setGsheetModalStatus("Link chưa đúng định dạng Google Apps Script (phải bắt đầu bằng https://script.google.com/...).", "err");
+        return;
+      }
+      setCloudUrlOverride(url);
+      saveCloudVersion(0);
+      setGsheetModalStatus("Đang kiểm tra kết nối Google Sheet...");
+      const res = await pullFromGoogleSheet({ silent: false, forceReplace: true });
+      if (res.ok) {
+        setGsheetModalStatus("Kết nối & đồng bộ Google Sheet thành công!", "ok");
+        startCloudAutoRefresh();
+      } else {
+        setGsheetModalStatus("Không kết nối được. Hãy kiểm tra quyền Web App là 'Bất kỳ ai (Anyone)'.", "err");
+      }
+    });
+
+    el.gsheetPullBtn.addEventListener("click", async () => {
+      if (!getCloudUrl()) {
+        setGsheetModalStatus("Hãy nhập link Google Apps Script và bấm Lưu & Kết nối trước.", "err");
+        return;
+      }
+      setGsheetModalStatus("Đang tải từ Google Sheet...");
+      const res = await pullFromGoogleSheet({ silent: false, forceReplace: true });
+      setGsheetModalStatus(
+        res.ok ? `Đã tải bản mới nhất (v${cloudVersion}) từ Google Sheet.` : "Tải thất bại, kiểm tra lại kết nối.",
+        res.ok ? "ok" : "err"
+      );
+    });
+
+    el.gsheetPushBtn.addEventListener("click", async () => {
+      if (!getCloudUrl()) {
+        setGsheetModalStatus("Hãy nhập link Google Apps Script và bấm Lưu & Kết nối trước.", "err");
+        return;
+      }
+      setGsheetModalStatus("Đang đẩy dữ liệu máy này lên Google Sheet...");
+      const res = await pushToGoogleSheet(true, { silent: false, notifySuccess: true });
+      setGsheetModalStatus(
+        res.ok ? `Đã lưu bản v${cloudVersion} lên Google Sheet!` : "Đẩy dữ liệu thất bại, kiểm tra lại link.",
+        res.ok ? "ok" : "err"
+      );
+    });
+
+    el.gsheetDisconnectBtn.addEventListener("click", () => {
+      setCloudUrlOverride("");
+      saveCloudVersion(0);
+      el.gsheetUrlInput.value = "";
+      setCloudPill("is-local", "Lưu trên máy");
+      setGsheetModalStatus("Đã ngắt kết nối Google Sheet. Dữ liệu vẫn được giữ trên máy này.");
+      showToast("Đã ngắt kết nối Google Sheet");
+    });
+
+    // Tự đồng bộ khi quay lại tab trình duyệt
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && !el.appShell.hidden && getCloudUrl() && !cloudDirty) {
+        pullFromGoogleSheet({ silent: true });
+      }
+    });
 
     el.exportJsonBtn.addEventListener("click", () => {
       const json = JSON.stringify(state, null, 2);
@@ -1634,10 +1961,11 @@
       const curFunds = Number(state.budget?.currentFunds) || 0;
       const expGifts = Number(state.budget?.expectedGifts) || 0;
       rows.push("");
-      rows.push(["", "TIỀN ĐANG CÓ", "", "", "", curFunds].map(csvEscape).join(","));
-      rows.push(["", "TIỀN MỪNG DỰ TÍNH", "", "", "", expGifts].map(csvEscape).join(","));
-      rows.push(["", "CÂN ĐỐI TRƯỚC TIỀN MỪNG (ĐANG CÓ - TỔNG CHI)", "", "", "", curFunds - totals.totalEffectiveCost].map(csvEscape).join(","));
-      rows.push(["", "CÂN ĐỐI SAU TIỆC (ĐANG CÓ + TIỀN MỪNG - TỔNG CHI)", "", "", "", curFunds + expGifts - totals.totalEffectiveCost].map(csvEscape).join(","));
+      rows.push(["", "TIỀN ĐANG CÓ (VỐN BAN ĐẦU TRƯỚC CƯỚI)", "", "", "", curFunds].map(csvEscape).join(","));
+      rows.push(["", "TIỀN MẶT HIỆN CÒN (VỐN BAN ĐẦU - ĐÃ CỌC - ĐÃ TT)", "", "", "", curFunds - totals.totalOut].map(csvEscape).join(","));
+      rows.push(["", "CÂN ĐỐI VỐN BAN ĐẦU (BAN ĐẦU - TỔNG CHI)", "", "", "", curFunds - totals.totalEffectiveCost].map(csvEscape).join(","));
+      rows.push(["", "TIỀN MỪNG DỰ TÍNH (THU TRONG TIỆC)", "", "", "", expGifts].map(csvEscape).join(","));
+      rows.push(["", "THAM KHẢO SAU CƯỚI (BAN ĐẦU + TIỀN MỪNG - TỔNG CHI)", "", "", "", curFunds + expGifts - totals.totalEffectiveCost].map(csvEscape).join(","));
 
       // UTF-8 BOM so Microsoft Excel displays Vietnamese accents properly
       const csvContent = "\uFEFF" + rows.join("\r\n");
@@ -1646,13 +1974,16 @@
     });
 
     el.exportDataJsBtn.addEventListener("click", () => {
+      const exportConfig = Object.assign({}, CONFIG, {
+        googleSheetUrl: getCloudUrl()
+      });
       const content =
 `/**
  * Dữ liệu Checklist Đám Cưới (xuất ngày ${dateStamp()})
  * Thay thế file data.js trong repository GitHub để lưu làm dữ liệu mặc định.
  */
 
-window.WEDDING_CONFIG = ${JSON.stringify(CONFIG, null, 2)};
+window.WEDDING_CONFIG = ${JSON.stringify(exportConfig, null, 2)};
 
 window.DEFAULT_WEDDING_DATA = ${JSON.stringify(state, null, 2)};
 `;

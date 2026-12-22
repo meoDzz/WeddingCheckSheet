@@ -12,10 +12,16 @@ window.WEDDING_CONFIG = {
   // 👇 ĐỔI MẬT KHẨU ĐƠN GIẢN TẠI ĐÂY (không phân biệt khoảng trắng đầu/cuối)
   password: "20021999",
 
+  // 👇 DÁN LINK GOOGLE APPS SCRIPT WEB APP VÀO ĐÂY ĐỂ 2 VỢ CHỒNG ĐỒNG BỘ TỰ ĐỘNG
+  // (Ví dụ: "https://script.google.com/macros/s/AKfycb.../exec")
+  googleSheetUrl: "",
+
   // Khóa lưu dữ liệu trên trình duyệt (localStorage)
   storageKey: "wedding_checklist_data_v1",
   authStorageKey: "wedding_checklist_auth_v1",
   authSessionKey: "wedding_checklist_auth_session_v1",
+  cloudUrlStorageKey: "wedding_checklist_gsheet_url_v1",
+  cloudVersionStorageKey: "wedding_checklist_gsheet_ver_v1",
 
   // Danh sách người thực hiện (giống cột Người thực hiện trong file gốc)
   assignees: [
@@ -36,8 +42,8 @@ window.DEFAULT_WEDDING_DATA = {
     headerNote: "Tự động lưu trên trình duyệt • Dùng nút Sao lưu để đồng bộ giữa các thiết bị"
   },
   budget: {
-    currentFunds: 0,    // Số tiền đang có
-    expectedGifts: 0    // Số tiền mừng dự tính
+    currentFunds: 0,    // Số tiền đang có ban đầu (trước cưới)
+    expectedGifts: 0    // Số tiền mừng dự tính (thu trong tiệc)
   },
   categories: [
     {

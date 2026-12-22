@@ -87,7 +87,15 @@
           </div>
 
           <div class="action-group no-print">
-            <button type="button" id="open-sync-btn" class="btn btn-outline btn-sm" title="Sao lưu, nhập dữ liệu hoặc xuất Excel">
+            <button type="button" id="cloud-sync-pill" class="cloud-pill is-local" title="Thiết lập hoặc kiểm tra đồng bộ Google Sheet">
+              <span class="cloud-dot" aria-hidden="true"></span>
+              <span id="cloud-sync-text">Lưu trên máy</span>
+            </button>
+            <button type="button" id="sync-now-btn" class="btn btn-outline btn-sm" title="Tải bản mới nhất từ Google Sheet" hidden>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              <span>Đồng bộ</span>
+            </button>
+            <button type="button" id="open-sync-btn" class="btn btn-outline btn-sm" title="Đồng bộ Google Sheet, sao lưu hoặc xuất Excel">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
               <span>Sao lưu / Xuất</span>
             </button>
@@ -105,45 +113,45 @@
     </header>
 
     <main class="container main-content">
-      <!-- BẢNG CÂN ĐỐI NGÂN SÁCH (TIỀN ĐANG CÓ & TIỀN MỪNG DỰ TÍNH) -->
+      <!-- BẢNG CÂN ĐỐI NGÂN SÁCH (TIỀN ĐANG CÓ BAN ĐẦU & TIỀN MỪNG DỰ TÍNH) -->
       <section class="budget-planner-card" aria-label="Cân đối ngân sách đám cưới">
         <div class="budget-grid">
           <div class="budget-input-box">
             <label for="current-funds-input" class="budget-label">
-              <span>Tiền đang có (Hạn mức)</span>
-              <span class="budget-hint-chip">Gõ nhanh: 200tr</span>
+              <span>Tiền đang có (Vốn ban đầu)</span>
+              <span class="budget-hint-chip">Trước cưới</span>
             </label>
             <div class="budget-input-wrap">
-              <input type="text" inputmode="numeric" id="current-funds-input" class="budget-money-input" placeholder="0" aria-label="Số tiền đang có">
+              <input type="text" inputmode="numeric" id="current-funds-input" class="budget-money-input" placeholder="0" aria-label="Số tiền đang có ban đầu trước cưới">
               <span class="currency-unit">₫</span>
             </div>
-            <span id="cash-in-hand-sub" class="budget-sub">Còn trong tay sau cọc &amp; thanh toán: 0 ₫</span>
+            <span id="cash-in-hand-sub" class="budget-sub">Tiền mặt còn lại (Ban đầu − Đã cọc − Đã TT): 0 ₫</span>
           </div>
 
           <div class="budget-input-box">
             <label for="expected-gifts-input" class="budget-label">
               <span>Tiền mừng dự tính</span>
-              <span class="budget-hint-chip">Gõ nhanh: 150tr</span>
+              <span class="budget-hint-chip">Thu trong tiệc</span>
             </label>
             <div class="budget-input-wrap">
               <input type="text" inputmode="numeric" id="expected-gifts-input" class="budget-money-input" placeholder="0" aria-label="Số tiền mừng dự tính">
               <span class="currency-unit">₫</span>
             </div>
-            <span id="total-resources-sub" class="budget-sub">Tổng nguồn lực (Đang có + Tiền mừng): 0 ₫</span>
+            <span id="total-resources-sub" class="budget-sub">Chỉ tính tham khảo sau cưới (không cộng vào vốn ban đầu)</span>
           </div>
 
           <div class="budget-status-box" id="budget-status-box">
             <div class="budget-status-head">
-              <span class="budget-label-plain">Kiểm soát chi tiêu</span>
-              <span id="budget-alert-badge" class="budget-badge badge-neutral">Chưa đặt hạn mức</span>
+              <span class="budget-label-plain">Kiểm soát so với vốn ban đầu</span>
+              <span id="budget-alert-badge" class="budget-badge badge-neutral">Chưa nhập vốn ban đầu</span>
             </div>
             <div class="budget-balance-rows">
-              <div class="balance-row">
-                <span>Trước tiền mừng <small>(Đang có − Tổng chi)</small></span>
+              <div class="balance-row balance-row-primary">
+                <span>Cân đối vốn ban đầu <small>(Ban đầu − Tổng chi)</small></span>
                 <strong id="balance-before-gifts" class="balance-val">0 ₫</strong>
               </div>
-              <div class="balance-row">
-                <span>Sau tiệc cưới <small>(Đang có + Tiền mừng − Tổng chi)</small></span>
+              <div class="balance-row balance-row-secondary">
+                <span>Tham khảo sau cưới <small>(nếu cộng tiền mừng)</small></span>
                 <strong id="balance-after-gifts" class="balance-val">0 ₫</strong>
               </div>
             </div>
@@ -151,7 +159,7 @@
               <div class="progress-track progress-track-thin">
                 <div id="budget-usage-fill" class="progress-fill" style="width: 0%"></div>
               </div>
-              <span id="budget-usage-label" class="budget-usage-label">0% tiền đang có</span>
+              <span id="budget-usage-label" class="budget-usage-label">0% vốn ban đầu</span>
             </div>
           </div>
         </div>
@@ -487,12 +495,45 @@
   <div id="modal-sync" class="modal-backdrop" hidden>
     <div class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="modal-sync-title">
       <div class="modal-header">
-        <h3 id="modal-sync-title">Sao lưu, Xuất Excel &amp; Đồng bộ GitHub</h3>
+        <h3 id="modal-sync-title">Đồng bộ Google Sheet, Sao lưu &amp; Xuất Excel</h3>
         <button type="button" class="icon-btn-close" data-close-modal="modal-sync" aria-label="Đóng">✕</button>
       </div>
       <div class="modal-body">
+        <div class="gsheet-panel">
+          <div class="gsheet-panel-head">
+            <div>
+              <h4>☁️ Đồng bộ tự động qua Google Sheet (2 vợ chồng cùng sửa trên 2 máy)</h4>
+              <p>Dán link <strong>Google Apps Script Web App</strong> vào đây để mọi thay đổi tự động lưu lên Google Sheet và đồng bộ giữa máy vợ &amp; máy chồng.</p>
+            </div>
+          </div>
+
+          <div class="gsheet-url-row">
+            <input type="url" id="gsheet-url-input" class="control-input" placeholder="https://script.google.com/macros/s/.../exec" aria-label="Link Google Apps Script Web App">
+            <button type="button" id="gsheet-connect-btn" class="btn btn-primary btn-sm">Lưu &amp; Kết nối</button>
+          </div>
+
+          <div class="gsheet-actions-row">
+            <button type="button" id="gsheet-pull-btn" class="btn btn-outline btn-xs">↓ Tải từ Google Sheet về</button>
+            <button type="button" id="gsheet-push-btn" class="btn btn-outline btn-xs">↑ Đẩy máy này lên Google Sheet</button>
+            <button type="button" id="gsheet-disconnect-btn" class="btn btn-ghost btn-xs">Ngắt kết nối</button>
+          </div>
+
+          <p id="gsheet-status-msg" class="gsheet-status-msg"></p>
+
+          <details class="gsheet-guide">
+            <summary>Xem hướng dẫn tạo link Google Sheet trong 2 phút</summary>
+            <ol>
+              <li>Tạo 1 file Google Sheet mới tại <strong>sheets.new</strong>.</li>
+              <li>Chọn menu <strong>Tiện ích mở rộng (Extensions) → Apps Script</strong>.</li>
+              <li>Copy toàn bộ code trong file <code>google-apps-script.js</code> dán vào rồi bấm Lưu (<code>Ctrl + S</code>).</li>
+              <li>Bấm <strong>Triển khai (Deploy) → Tùy chọn triển khai mới → Ứng dụng web</strong>, chọn Thực thi: <em>Tôi</em>, Truy cập: <em>Bất kỳ ai</em> → cấp quyền → copy link <code>.../exec</code>.</li>
+              <li>Dán link vào ô trên để dùng ngay, hoặc dán vào dòng <code>googleSheetUrl</code> trong <code>data.js</code> rồi đẩy lên GitHub để máy nào mở cũng tự kết nối sẵn!</li>
+            </ol>
+          </details>
+        </div>
+
         <p class="sync-intro">
-          Vì trang chạy hoàn toàn bằng HTML/CSS/JS trên GitHub Pages, mọi chỉnh sửa được <strong>tự động lưu trên trình duyệt này</strong>. Để chuyển dữ liệu sang điện thoại/máy khác hoặc cập nhật mặc định lên GitHub, dùng các nút bên dưới:
+          Ngoài đồng bộ Google Sheet, bạn vẫn có thể xuất file sao lưu cục bộ hoặc xuất bảng Excel bất kỳ lúc nào:
         </p>
 
         <div class="sync-actions-grid">

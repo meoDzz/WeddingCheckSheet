@@ -470,6 +470,73 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
+}
+
+.cloud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-subtle);
+  color: var(--ink-secondary);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  white-space: nowrap;
+}
+
+.cloud-pill:hover {
+  border-color: var(--gold);
+  background: var(--bg-surface);
+}
+
+.cloud-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.cloud-pill.is-synced {
+  background: var(--done-bg);
+  border-color: #bfe0cd;
+  color: var(--done-ink);
+}
+
+.cloud-pill.is-synced .cloud-dot {
+  background: #27885a;
+}
+
+.cloud-pill.is-syncing {
+  background: var(--doing-bg);
+  border-color: #edd4a6;
+  color: var(--doing-ink);
+}
+
+.cloud-pill.is-syncing .cloud-dot {
+  background: #d4891a;
+  animation: pulseDot 1s infinite ease-in-out;
+}
+
+.cloud-pill.is-error {
+  background: var(--danger-bg);
+  border-color: #f0c2c2;
+  color: var(--danger);
+}
+
+.cloud-pill.is-error .cloud-dot {
+  background: var(--danger);
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.75); }
 }
 
 /* ==================== MAIN & BUDGET PLANNER ==================== */
@@ -650,8 +717,20 @@ body {
   color: var(--ink-secondary);
 }
 
+.balance-row-primary {
+  font-weight: 600;
+  color: var(--ink-primary);
+}
+
+.balance-row-secondary {
+  padding-top: 4px;
+  border-top: 1px dashed var(--border);
+  font-size: 0.79rem;
+}
+
 .balance-row small {
-  font-size: 0.74rem;
+  font-size: 0.73rem;
+  font-weight: 400;
   color: var(--ink-muted);
 }
 
@@ -1785,6 +1864,83 @@ body {
   margin-top: 20px;
 }
 
+.gsheet-panel {
+  background: linear-gradient(135deg, #f5fbf7 0%, #f8f6f0 100%);
+  border: 1px solid #c9e2d3;
+  border-radius: var(--radius-md);
+  padding: 15px 16px;
+  margin-bottom: 16px;
+}
+
+.gsheet-panel h4 {
+  margin: 0 0 4px;
+  font-size: 0.93rem;
+  color: var(--done-ink);
+}
+
+.gsheet-panel p {
+  margin: 0 0 11px;
+  font-size: 0.82rem;
+  color: var(--ink-secondary);
+}
+
+.gsheet-url-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+
+.gsheet-url-row .control-input {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.83rem;
+}
+
+.gsheet-actions-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.gsheet-status-msg {
+  margin: 8px 0 0 !important;
+  font-size: 0.8rem !important;
+  font-weight: 600;
+  min-height: 18px;
+}
+
+.gsheet-status-msg.is-ok { color: var(--done-ink); }
+.gsheet-status-msg.is-err { color: var(--danger); }
+
+.gsheet-guide {
+  margin-top: 10px;
+  font-size: 0.8rem;
+  color: var(--ink-secondary);
+}
+
+.gsheet-guide summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.gsheet-guide ol {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.gsheet-guide code {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-size: 0.77rem;
+}
+
 .sync-intro {
   margin: 0 0 16px;
   font-size: 0.87rem;
@@ -1916,6 +2072,10 @@ body {
 
   .sync-actions-grid {
     grid-template-columns: 1fr;
+  }
+
+  .gsheet-url-row {
+    flex-direction: column;
   }
 
   .header-inner {

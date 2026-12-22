@@ -46,7 +46,23 @@ Mật khẩu mặc định hiện tại là: **`1234`**
 4. Chờ khoảng 1–2 phút, GitHub sẽ tạo link dạng:
    `https://<ten-github-cua-ban>.github.io/wedding-checklist/`
 
-## Mẹo đồng bộ giữa 2 vợ chồng / nhiều thiết bị
+## Đồng bộ tự động 2 vợ chồng qua Google Sheet (miễn phí)
+
+Để 2 vợ chồng cùng sửa trên 2 máy (điện thoại + máy tính) và dữ liệu tự đồng bộ:
+
+1. Tạo 1 Google Sheet trống tại https://sheets.new.
+2. Trên thanh menu Google Sheet chọn **Tiện ích mở rộng (Extensions) → Apps Script**.
+3. Xóa hết code mẫu, copy toàn bộ nội dung file `google-apps-script.js` dán vào rồi bấm **Lưu (`Ctrl + S`)**.
+4. Bấm **Triển khai (Deploy) → Tùy chọn triển khai mới (New deployment)**:
+   - Chọn loại: **Ứng dụng web (Web app)**
+   - **Thực thi dưới dạng (Execute as)**: *Tôi (Me)*
+   - **Người có quyền truy cập (Who has access)**: *Bất kỳ ai (Anyone)*
+   - Bấm **Triển khai**, cấp quyền tài khoản Google → copy link dạng `https://script.google.com/macros/s/.../exec`.
+5. Dán link đó vào dòng `googleSheetUrl: "..."` trong file `data.js` rồi đẩy lên GitHub (hoặc bấm trực tiếp nút **Lưu trên máy** trên góc phải web → dán link → **Lưu & Kết nối**).
+
+Từ đó, mỗi lần một người chỉnh sửa trên web, dữ liệu sẽ tự động lưu vào tab `Checklist` (dễ đọc như bảng Excel) và tab ẩn `_AppState` trong Google Sheet, đồng thời tự động phát hiện nếu máy kia vừa lưu bản mới hơn để tránh ghi đè nhầm!
+
+## Mẹo đồng bộ thủ công (nếu không dùng Google Sheet)
 
 - Nếu chỉ dùng tạm trên 1 máy: mở link là tự lưu.
 - Nếu muốn gửi bản cập nhật sang máy người kia: nhấn **Sao lưu / Xuất** → **Tải file sao lưu (.json)** rồi gửi qua Zalo/Messenger để máy kia bấm **Nhập từ file (.json)**.
