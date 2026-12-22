@@ -551,6 +551,19 @@
     return "Chưa làm";
   }
 
+  function autoResizeTextarea(ta) {
+    if (!ta) return;
+    ta.style.height = "auto";
+    if (ta.scrollHeight > 0) {
+      ta.style.height = `${ta.scrollHeight}px`;
+    }
+  }
+
+  function autoResizeAllTextareas(root = document) {
+    if (!root) return;
+    root.querySelectorAll("textarea.cell-textarea").forEach(autoResizeTextarea);
+  }
+
   function escapeHtml(str) {
     return String(str ?? "")
       .replace(/&/g, "&amp;")
@@ -1101,7 +1114,7 @@
                 </div>
               </td>
               <td>
-                <input type="text" class="cell-input item-name-input" data-field="name" value="${escapeHtml(item.name)}" placeholder="Nhập tên hạng mục...">
+                <textarea rows="1" class="cell-input cell-textarea item-name-input" data-field="name" placeholder="Nhập tên hạng mục...">${escapeHtml(item.name)}</textarea>
               </td>
               <td>
                 <select class="cell-select status-select ${getStatusClass(item.status)}" data-field="status" aria-label="Tình trạng">
@@ -1132,7 +1145,7 @@
                 <input type="date" class="cell-input deadline-input ${deadlineCls}" data-field="deadline" value="${escapeHtml(item.deadline || "")}" aria-label="Deadline">
               </td>
               <td>
-                <input type="text" class="cell-input" data-field="contact" value="${escapeHtml(item.contact || "")}" placeholder="SĐT, shop, ghi chú...">
+                <textarea rows="1" class="cell-input cell-textarea" data-field="contact" placeholder="SĐT, shop, ghi chú...">${escapeHtml(item.contact || "")}</textarea>
               </td>
               <td class="col-actions no-print">
                 <button type="button" class="icon-delete-btn" data-action="delete-item" title="Xóa dòng này" aria-label="Xóa dòng">
@@ -1156,6 +1169,7 @@
     }
 
     el.tbody.innerHTML = html;
+    autoResizeAllTextareas(el.tbody);
 
     // Filter banner
     if (filtering) {
@@ -1418,6 +1432,7 @@
 
       if (field === "name" || field === "contact") {
         item[field] = target.value;
+        if (target.tagName === "TEXTAREA") autoResizeTextarea(target);
         saveState();
       } else if (field === "estimated" || field === "actual" || field === "deposit" || field === "paid") {
         item[field] = parseMoney(target.value);
@@ -1548,7 +1563,7 @@
             </td>
             <td><input type="text" class="cell-input" data-photo-field="code" value="${escapeHtml(row.code)}" placeholder="Mã file ảnh..."></td>
             <td><input type="text" class="cell-input" data-photo-field="usage" value="${escapeHtml(row.usage)}" placeholder="Ảnh phóng / Để bàn / Album..."></td>
-            <td><input type="text" class="cell-input" data-photo-field="note" value="${escapeHtml(row.note)}" placeholder="Yêu cầu chỉnh sửa gửi studio..."></td>
+            <td><textarea rows="1" class="cell-input cell-textarea" data-photo-field="note" placeholder="Yêu cầu chỉnh sửa gửi studio...">${escapeHtml(row.note)}</textarea></td>
             <td style="text-align:center;">
               <button type="button" class="icon-delete-btn" data-delete-photo="${escapeHtml(row.id)}" title="Xóa" style="opacity:0.7;">✕</button>
             </td>
@@ -1558,6 +1573,7 @@
         .join("");
     }
     el.photoGeneralNotes.value = state.resources.photoNotes.notes || "";
+    autoResizeAllTextareas(el.photoNotesTbody);
   }
 
   function renderWeddingVideoTab() {
@@ -1689,6 +1705,7 @@
       const row = state.resources.photoNotes.items.find((r) => r.id === tr.dataset.photoId);
       if (!row) return;
       row[field] = e.target.value;
+      if (e.target.tagName === "TEXTAREA") autoResizeTextarea(e.target);
       saveState();
     });
 
@@ -2093,9 +2110,20 @@ window.DEFAULT_WEDDING_DATA = ${JSON.stringify(state, null, 2)};
           const isMatch = panel.id === `tab-${target}`;
           panel.hidden = !isMatch;
           panel.classList.toggle("active", isMatch);
+          if (isMatch) autoResizeAllTextareas(panel);
         });
       });
     });
+
+    // Tự co giãn lại chiều cao các ô nhiều dòng khi đổi kích thước cửa sổ hoặc font tải xong
+    let resizeTimer = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => autoResizeAllTextareas(document), 120);
+    });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => autoResizeAllTextareas(document));
+    }
 
     // Filters
     el.searchInput.addEventListener("input", () => {
