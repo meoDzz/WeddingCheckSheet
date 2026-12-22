@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checklist Đám Cưới</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='26' cy='36' r='16' fill='none' stroke='%238B3A4A' stroke-width='4.5'/%3E%3Ccircle cx='40' cy='32' r='16' fill='none' stroke='%23C9A96E' stroke-width='4.5'/%3E%3Cpath d='M40 11l3.5 5h-7z' fill='%23C9A96E'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- ==================== MÀN HÌNH KHÓA MẬT KHẨU ==================== -->
+  <div id="lock-screen" class="lock-screen" aria-label="Màn hình đăng nhập">
+    <div class="lock-card">
+      <div class="lock-ornament" aria-hidden="true">
+        <svg width="56" height="44" viewBox="0 0 64 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="24" cy="29" r="14" stroke="#8B3A4A" stroke-width="2.5"/>
+          <circle cx="40" cy="26" r="14" stroke="#C9A96E" stroke-width="2.5"/>
+          <path d="M40 6L44 12H36L40 6Z" fill="#C9A96E"/>
+          <circle cx="40" cy="6" r="1.5" fill="#8B3A4A"/>
+        </svg>
+      </div>
+      <p class="lock-kicker">Wedding Planner</p>
+      <h1 id="lock-title" class="lock-title">Checklist Đám Cưới</h1>
+      <p class="lock-desc">Nhập mật khẩu để mở kế hoạch &amp; bảng dự trù kinh phí ngày vui.</p>
+
+      <form id="lock-form" class="lock-form" autocomplete="off">
+        <div class="password-field">
+          <input
+            type="password"
+            id="password-input"
+            class="password-input"
+            placeholder="Nhập mật khẩu..."
+            aria-label="Mật khẩu"
+            autofocus
+            required
+          >
+          <button type="button" id="toggle-password-btn" class="icon-btn-inline" title="Hiện / Ẩn mật khẩu" aria-label="Hiện hoặc ẩn mật khẩu">
+            <svg id="eye-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+          </button>
+        </div>
+
+        <label class="remember-label">
+          <input type="checkbox" id="remember-checkbox" checked>
+          <span>Ghi nhớ đăng nhập trên trình duyệt này</span>
+        </label>
+
+        <p id="lock-error" class="lock-error" role="alert" hidden></p>
+
+        <button type="submit" class="btn btn-primary btn-block">Mở khóa trang</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== GIAO DIỆN CHÍNH ==================== -->
+  <div id="app-shell" class="app-shell" hidden>
+    <!-- HEADER -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="brand-block">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="34" height="28" viewBox="0 0 64 50" fill="none">
+              <circle cx="24" cy="29" r="14" stroke="#8B3A4A" stroke-width="3"/>
+              <circle cx="40" cy="26" r="14" stroke="#C9A96E" stroke-width="3"/>
+              <path d="M40 6L44 12H36L40 6Z" fill="#C9A96E"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <div class="brand-title-row">
+              <h1 id="editable-title" class="site-title" contenteditable="true" spellcheck="false" title="Nhấn để sửa tiêu đề">Checklist Đám Cưới</h1>
+              <span class="edit-hint" title="Nhấn vào tiêu đề để sửa">✎</span>
+            </div>
+            <p id="editable-subtitle" class="site-subtitle" contenteditable="true" spellcheck="false" title="Nhấn để sửa mô tả">Kế hoạch chuẩn bị ngày chung đôi</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <div class="wedding-date-pill">
+            <label for="wedding-date-input" class="date-label">Ngày cưới</label>
+            <input type="date" id="wedding-date-input" class="date-input" aria-label="Chọn ngày cưới">
+            <span id="countdown-badge" class="countdown-badge" hidden></span>
+          </div>
+
+          <div class="action-group no-print">
+            <button type="button" id="open-sync-btn" class="btn btn-outline btn-sm" title="Sao lưu, nhập dữ liệu hoặc xuất Excel">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Sao lưu / Xuất</span>
+            </button>
+            <button type="button" id="print-btn" class="btn btn-outline btn-sm" title="In hoặc lưu PDF">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+              <span>In</span>
+            </button>
+            <button type="button" id="lock-btn" class="btn btn-ghost btn-sm" title="Khóa trang">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span>Khóa</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="container main-content">
+      <!-- BẢNG CÂN ĐỐI NGÂN SÁCH (TIỀN ĐANG CÓ & TIỀN MỪNG DỰ TÍNH) -->
+      <section class="budget-planner-card" aria-label="Cân đối ngân sách đám cưới">
+        <div class="budget-grid">
+          <div class="budget-input-box">
+            <label for="current-funds-input" class="budget-label">
+              <span>Tiền đang có (Hạn mức)</span>
+              <span class="budget-hint-chip">Gõ nhanh: 200tr</span>
+            </label>
+            <div class="budget-input-wrap">
+              <input type="text" inputmode="numeric" id="current-funds-input" class="budget-money-input" placeholder="0" aria-label="Số tiền đang có">
+              <span class="currency-unit">₫</span>
+            </div>
+            <span id="cash-in-hand-sub" class="budget-sub">Còn trong tay sau cọc &amp; thanh toán: 0 ₫</span>
+          </div>
+
+          <div class="budget-input-box">
+            <label for="expected-gifts-input" class="budget-label">
+              <span>Tiền mừng dự tính</span>
+              <span class="budget-hint-chip">Gõ nhanh: 150tr</span>
+            </label>
+            <div class="budget-input-wrap">
+              <input type="text" inputmode="numeric" id="expected-gifts-input" class="budget-money-input" placeholder="0" aria-label="Số tiền mừng dự tính">
+              <span class="currency-unit">₫</span>
+            </div>
+            <span id="total-resources-sub" class="budget-sub">Tổng nguồn lực (Đang có + Tiền mừng): 0 ₫</span>
+          </div>
+
+          <div class="budget-status-box" id="budget-status-box">
+            <div class="budget-status-head">
+              <span class="budget-label-plain">Kiểm soát chi tiêu</span>
+              <span id="budget-alert-badge" class="budget-badge badge-neutral">Chưa đặt hạn mức</span>
+            </div>
+            <div class="budget-balance-rows">
+              <div class="balance-row">
+                <span>Trước tiền mừng <small>(Đang có − Tổng chi)</small></span>
+                <strong id="balance-before-gifts" class="balance-val">0 ₫</strong>
+              </div>
+              <div class="balance-row">
+                <span>Sau tiệc cưới <small>(Đang có + Tiền mừng − Tổng chi)</small></span>
+                <strong id="balance-after-gifts" class="balance-val">0 ₫</strong>
+              </div>
+            </div>
+            <div class="budget-meter-wrap">
+              <div class="progress-track progress-track-thin">
+                <div id="budget-usage-fill" class="progress-fill" style="width: 0%"></div>
+              </div>
+              <span id="budget-usage-label" class="budget-usage-label">0% tiền đang có</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BẢNG TỔNG QUAN (KPIs) -->
+      <section class="summary-grid" aria-label="Tổng quan tiến độ và chi phí">
+        <article class="kpi-card kpi-progress">
+          <div class="kpi-top">
+            <span class="kpi-label">Tiến độ hoàn thành</span>
+            <strong id="kpi-percent" class="kpi-percent">0%</strong>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="kpi-progress-bar-wrap">
+            <div id="kpi-progress-fill" class="progress-fill" style="width: 0%"></div>
+          </div>
+          <div class="kpi-meta-pills">
+            <span class="mini-pill pill-done"><strong id="kpi-done-count">0</strong> xong</span>
+            <span class="mini-pill pill-doing"><strong id="kpi-doing-count">0</strong> đang làm</span>
+            <span class="mini-pill pill-todo"><strong id="kpi-todo-count">0</strong> chưa làm</span>
+          </div>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Tổng chi phí cưới</span>
+            <span id="kpi-estimated-tag" class="kpi-soft-tag">Dự kiến: 0 ₫</span>
+          </div>
+          <strong id="kpi-effective-cost" class="kpi-value">0 ₫</strong>
+          <span id="kpi-actual-sub" class="kpi-sub">Thực chi: 0 ₫ • Chưa có chênh lệch</span>
+        </article>
+
+        <article class="kpi-card">
+          <div class="kpi-top">
+            <span class="kpi-label">Đã đặt cọc &amp; Thanh toán</span>
+            <span id="kpi-deposit-count-tag" class="kpi-deposit-tag">0 mục cọc</span>
+          </div>
+          <strong id="kpi-total-out" class="kpi-value">0 ₫</strong>
+          <div class="kpi-meta-pills">
+            <span class="mini-pill pill-deposit">Đặt cọc: <strong id="kpi-deposit-sum">0 ₫</strong></span>
+            <span class="mini-pill pill-done">TT thêm: <strong id="kpi-paid-sum">0 ₫</strong></span>
+          </div>
+        </article>
+
+        <article class="kpi-card kpi-remaining">
+          <div class="kpi-top">
+            <span class="kpi-label">Tổng còn phải trả</span>
+            <span id="kpi-unpaid-count-badge" class="kpi-unpaid-tag">0 mục còn nợ</span>
+          </div>
+          <strong id="kpi-remaining" class="kpi-value accent-value">0 ₫</strong>
+          <div class="progress-track progress-track-thin">
+            <div id="kpi-paid-fill" class="progress-fill progress-fill-gold" style="width: 0%"></div>
+          </div>
+        </article>
+      </section>
+
+      <!-- THANH CHUYỂN SHEET (GIỐNG 4 TAB TRONG GOOGLE SHEET GỐC) -->
+      <nav class="tab-bar no-print" role="tablist" aria-label="Các trang quản lý đám cưới">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="checklist">
+          <span>Checklist danh mục</span>
+          <span id="tab-checklist-count" class="tab-badge">0</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="moodboard">
+          <span>Moodboard</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="photo-notes">
+          <span>Note chỉnh ảnh</span>
+        </button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="wedding-video">
+          <span>Video cưới</span>
+        </button>
+      </nav>
+
+      <!-- ==================== TAB 1: CHECKLIST ==================== -->
+      <section id="tab-checklist" class="tab-panel active" role="tabpanel">
+        <!-- THANH LỌC & THÊM MỚI -->
+        <div class="toolbar no-print">
+          <div class="search-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="search-input" class="control-input search-input" placeholder="Tìm hạng mục, liên hệ, ghi chú...">
+          </div>
+
+          <select id="filter-category" class="control-select" aria-label="Lọc theo hạng mục lớn">
+            <option value="all">Tất cả hạng mục lớn</option>
+          </select>
+
+          <select id="filter-status" class="control-select" aria-label="Lọc theo tình trạng">
+            <option value="all">Tất cả tình trạng</option>
+            <option value="todo">Chưa làm</option>
+            <option value="doing">Đang làm</option>
+            <option value="done">Hoàn thành</option>
+          </select>
+
+          <select id="filter-assignee" class="control-select" aria-label="Lọc theo người thực hiện">
+            <option value="all">Tất cả người thực hiện</option>
+            <option value="unassigned">Chưa phân công</option>
+          </select>
+
+          <select id="filter-payment" class="control-select" aria-label="Lọc theo đặt cọc và thanh toán">
+            <option value="all">Tất cả thanh toán</option>
+            <option value="remaining">Còn phải trả (&gt; 0)</option>
+            <option value="deposited">Đã đặt cọc (&gt; 0)</option>
+            <option value="settled">Đã thanh toán đủ</option>
+          </select>
+
+          <div class="toolbar-right">
+            <button type="button" id="toggle-collapse-all-btn" class="btn btn-outline btn-sm">Thu gọn tất cả</button>
+            <button type="button" id="add-category-btn" class="btn btn-primary btn-sm">+ Nhóm mới</button>
+          </div>
+        </div>
+
+        <div id="filter-status-bar" class="filter-status-bar no-print" hidden>
+          <span id="filter-status-text"></span>
+          <button type="button" id="clear-filters-btn" class="link-btn">Xóa bộ lọc</button>
+        </div>
+
+        <!-- BẢNG CHECKLIST -->
+        <div class="table-card">
+          <div class="table-scroll">
+            <table class="checklist-table" id="checklist-table">
+              <thead>
+                <tr>
+                  <th class="col-check">STT</th>
+                  <th class="col-name">Hạng mục nhỏ</th>
+                  <th class="col-status">Tình trạng</th>
+                  <th class="col-assignee">Người thực hiện</th>
+                  <th class="col-money">Dự kiến chi</th>
+                  <th class="col-money">Thực chi</th>
+                  <th class="col-money col-deposit-head" title="Số tiền đã đặt cọc cho hạng mục này">Đặt cọc</th>
+                  <th class="col-money" title="Số tiền đã thanh toán thêm (ngoài tiền đặt cọc)">Đã TT thêm</th>
+                  <th class="col-money col-remaining-head" title="Tự động tính = (Thực chi nếu có, không thì Dự kiến chi) - Đặt cọc - Đã thanh toán thêm">Còn phải trả</th>
+                  <th class="col-deadline">Deadline</th>
+                  <th class="col-contact">Liên hệ / Ghi chú</th>
+                  <th class="col-actions no-print"></th>
+                </tr>
+              </thead>
+              <tbody id="checklist-tbody">
+                <!-- Render bằng JavaScript -->
+              </tbody>
+              <tfoot id="checklist-tfoot">
+                <!-- Hàng tổng cộng -->
+              </tfoot>
+            </table>
+          </div>
+          <div class="table-footnote">
+            <span>Mẹo: Gõ nhanh tiền như <code>500k</code>, <code>2.5tr</code>, <code>150tr</code>. Cột <strong>Còn phải trả</strong> = (Thực chi hoặc Dự kiến chi) − <strong>Đặt cọc</strong> − <strong>Đã TT thêm</strong>.</span>
+            <span id="save-indicator" class="save-indicator">Đã lưu</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: MOODBOARD ==================== -->
+      <section id="tab-moodboard" class="tab-panel" role="tabpanel" hidden>
+        <div class="resource-banner">
+          <div>
+            <h2>Moodboard &amp; Concept Cưới</h2>
+            <p>Lưu các đường dẫn Canva, Pinterest, tone màu chủ đạo và ý tưởng trang trí tư gia, tiệc cưới.</p>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm add-resource-link-btn" data-section="moodboard">+ Thêm link</button>
+        </div>
+
+        <div class="tip-box">
+          <strong>Cách dùng mẫu Canva:</strong> Mở link bên dưới → chọn <strong>Tệp (File)</strong> → <strong>Tạo bản sao (Make a copy)</strong> để tự chỉnh sửa bản riêng của hai bạn.
+        </div>
+
+        <div class="resource-grid">
+          <div class="card-panel">
+            <h3 class="panel-heading">Danh sách link Moodboard</h3>
+            <div id="moodboard-links" class="link-list"></div>
+          </div>
+
+          <div class="card-panel">
+            <div class="panel-heading-row">
+              <h3 class="panel-heading">Bảng màu chủ đạo (Color Palette)</h3>
+              <button type="button" id="add-swatch-btn" class="btn btn-outline btn-xs">+ Thêm màu</button>
+            </div>
+            <p class="panel-desc">Nhấn vào từng ô màu để đổi mã màu tone cưới của bạn.</p>
+            <div id="palette-list" class="palette-list"></div>
+
+            <div class="notes-block">
+              <label for="moodboard-notes" class="panel-heading">Ghi chú concept &amp; ý tưởng</label>
+              <textarea id="moodboard-notes" class="notes-textarea" rows="6" placeholder="Ví dụ: Tone trắng - hồng đất - champagne, hoa tươi bàn gallery, rạp nhà gái tối giản..."></textarea>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: NOTE CHỈNH ẢNH ==================== -->
+      <section id="tab-photo-notes" class="tab-panel" role="tabpanel" hidden>
+        <div class="resource-banner">
+          <div>
+            <h2>File Note Chỉnh Ảnh Cưới</h2>
+            <p>Tổng hợp link gửi studio và danh sách mã ảnh cần chỉnh sửa, ảnh phóng lớn, ảnh để bàn gallery.</p>
+          </div>
+          <div class="banner-actions">
+            <button type="button" class="btn btn-outline btn-sm add-resource-link-btn" data-section="photoNotes">+ Thêm link</button>
+            <button type="button" id="add-photo-note-btn" class="btn btn-primary btn-sm">+ Thêm mã ảnh</button>
+          </div>
+        </div>
+
+        <div class="card-panel mb-16">
+          <h3 class="panel-heading">Link file note / Album ảnh gốc</h3>
+          <div id="photoNotes-links" class="link-list"></div>
+        </div>
+
+        <div class="card-panel mb-16">
+          <h3 class="panel-heading">Danh sách chi tiết ảnh cần chỉnh</h3>
+          <div class="table-scroll">
+            <table class="simple-table">
+              <thead>
+                <tr>
+                  <th style="width: 48px;">Xong</th>
+                  <th style="width: 170px;">Mã ảnh</th>
+                  <th style="width: 220px;">Mục đích sử dụng</th>
+                  <th>Yêu cầu chỉnh sửa</th>
+                  <th style="width: 46px;"></th>
+                </tr>
+              </thead>
+              <tbody id="photo-notes-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card-panel">
+          <label for="photo-general-notes" class="panel-heading">Ghi chú chung gửi Studio</label>
+          <textarea id="photo-general-notes" class="notes-textarea" rows="4" placeholder="Ví dụ: Deadline nhận file duyệt màu, số lượng ảnh phóng 60x90, số ảnh để bàn 15x21..."></textarea>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: VIDEO CƯỚI ==================== -->
+      <section id="tab-wedding-video" class="tab-panel" role="tabpanel" hidden>
+        <div class="resource-banner">
+          <div>
+            <h2>Video Cưới &amp; Nhạc Lễ Đường</h2>
+            <p>Lưu link dựng video cưới, danh sách nhạc phát từng khoảnh khắc trong tiệc và lời dẫn.</p>
+          </div>
+          <div class="banner-actions">
+            <button type="button" class="btn btn-outline btn-sm add-resource-link-btn" data-section="weddingVideo">+ Thêm link</button>
+            <button type="button" id="add-song-btn" class="btn btn-primary btn-sm">+ Thêm bài hát</button>
+          </div>
+        </div>
+
+        <div class="card-panel mb-16">
+          <h3 class="panel-heading">Link video cưới / Mẫu Canva</h3>
+          <div id="weddingVideo-links" class="link-list"></div>
+        </div>
+
+        <div class="card-panel mb-16">
+          <h3 class="panel-heading">Playlist nhạc đám cưới</h3>
+          <div class="table-scroll">
+            <table class="simple-table">
+              <thead>
+                <tr>
+                  <th style="width: 220px;">Khoảnh khắc</th>
+                  <th>Tên bài hát / Ca sĩ</th>
+                  <th style="width: 280px;">Link nhạc (YouTube / Spotify...)</th>
+                  <th style="width: 46px;"></th>
+                </tr>
+              </thead>
+              <tbody id="songs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card-panel">
+          <label for="video-general-notes" class="panel-heading">Ghi chú kịch bản &amp; dựng video</label>
+          <textarea id="video-general-notes" class="notes-textarea" rows="4" placeholder="Ví dụ: Thứ tự ảnh slideshow, câu chuyện tình yêu, dặn dò quay phim phóng sự..."></textarea>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer no-print">
+      <div class="container footer-inner">
+        <span>Checklist Đám Cưới • Dữ liệu lưu trực tiếp trên trình duyệt của bạn</span>
+        <span>Chúc hai bạn một ngày chung đôi thật trọn vẹn ♥</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== MODAL: THÊM NHÓM HẠNG MỤC ==================== -->
+  <div id="modal-category" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-category-title">
+      <div class="modal-header">
+        <h3 id="modal-category-title">Thêm nhóm hạng mục mới</h3>
+        <button type="button" class="icon-btn-close" data-close-modal="modal-category" aria-label="Đóng">✕</button>
+      </div>
+      <form id="category-form" class="modal-body">
+        <div class="form-group">
+          <label for="new-category-name">Tên hạng mục lớn</label>
+          <input type="text" id="new-category-name" class="control-input" placeholder="Ví dụ: Tuần trăng mật, Quà cảm ơn khách..." required>
+        </div>
+        <div class="form-group">
+          <label for="new-category-first-item">Hạng mục nhỏ đầu tiên (không bắt buộc)</label>
+          <input type="text" id="new-category-first-item" class="control-input" placeholder="Ví dụ: Đặt vé máy bay, đặt khách sạn...">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="modal-category">Hủy</button>
+          <button type="submit" class="btn btn-primary">Thêm nhóm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: THÊM LINK TÀI NGUYÊN ==================== -->
+  <div id="modal-link" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-link-title">
+      <div class="modal-header">
+        <h3 id="modal-link-title">Thêm đường dẫn mới</h3>
+        <button type="button" class="icon-btn-close" data-close-modal="modal-link" aria-label="Đóng">✕</button>
+      </div>
+      <form id="link-form" class="modal-body">
+        <input type="hidden" id="link-section-input">
+        <div class="form-group">
+          <label for="link-title-input">Tiêu đề</label>
+          <input type="text" id="link-title-input" class="control-input" placeholder="Ví dụ: Board Pinterest concept lễ gia tiên" required>
+        </div>
+        <div class="form-group">
+          <label for="link-url-input">Đường dẫn (URL)</label>
+          <input type="url" id="link-url-input" class="control-input" placeholder="https://..." required>
+        </div>
+        <div class="form-group">
+          <label for="link-note-input">Ghi chú (không bắt buộc)</label>
+          <input type="text" id="link-note-input" class="control-input" placeholder="Ghi chú ngắn gọn về link này...">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" data-close-modal="modal-link">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu link</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SAO LƯU / ĐỒNG BỘ ==================== -->
+  <div id="modal-sync" class="modal-backdrop" hidden>
+    <div class="modal-card modal-card-wide" role="dialog" aria-modal="true" aria-labelledby="modal-sync-title">
+      <div class="modal-header">
+        <h3 id="modal-sync-title">Sao lưu, Xuất Excel &amp; Đồng bộ GitHub</h3>
+        <button type="button" class="icon-btn-close" data-close-modal="modal-sync" aria-label="Đóng">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="sync-intro">
+          Vì trang chạy hoàn toàn bằng HTML/CSS/JS trên GitHub Pages, mọi chỉnh sửa được <strong>tự động lưu trên trình duyệt này</strong>. Để chuyển dữ liệu sang điện thoại/máy khác hoặc cập nhật mặc định lên GitHub, dùng các nút bên dưới:
+        </p>
+
+        <div class="sync-actions-grid">
+          <div class="sync-box">
+            <h4>1. Sao lưu &amp; Khôi phục (.json)</h4>
+            <p>Tải file dữ liệu để gửi cho vợ/chồng hoặc chuyển sang thiết bị khác.</p>
+            <div class="sync-btn-row">
+              <button type="button" id="export-json-btn" class="btn btn-primary btn-sm">Tải file sao lưu (.json)</button>
+              <label class="btn btn-outline btn-sm file-btn">
+                <span>Nhập từ file (.json)</span>
+                <input type="file" id="import-json-input" accept=".json,application/json" hidden>
+              </label>
+            </div>
+          </div>
+
+          <div class="sync-box">
+            <h4>2. Xuất bảng Excel (.csv)</h4>
+            <p>Xuất toàn bộ bảng checklist &amp; chi phí để mở bằng Excel hoặc Google Sheets.</p>
+            <div class="sync-btn-row">
+              <button type="button" id="export-csv-btn" class="btn btn-outline btn-sm">Tải file Excel (.csv)</button>
+            </div>
+          </div>
+
+          <div class="sync-box">
+            <h4>3. Cập nhật dữ liệu mặc định lên GitHub</h4>
+            <p>Tải file <code>data.js</code> mới (đã gồm toàn bộ chỉnh sửa hiện tại) để thay thế file <code>data.js</code> trên GitHub, giúp mọi người mở link đều thấy bản mới nhất.</p>
+            <div class="sync-btn-row">
+              <button type="button" id="export-datajs-btn" class="btn btn-outline btn-sm">Tải file data.js mới</button>
+            </div>
+          </div>
+
+          <div class="sync-box sync-box-danger">
+            <h4>4. Khôi phục mẫu ban đầu</h4>
+            <p>Xóa các chỉnh sửa lưu cục bộ trên máy này và đưa bảng về đúng dữ liệu mẫu trong <code>data.js</code>.</p>
+            <div class="sync-btn-row">
+              <button type="button" id="reset-data-btn" class="btn btn-danger-outline btn-sm">Khôi phục dữ liệu mẫu</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST THÔNG BÁO -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-message"></span>
+    <button type="button" id="toast-undo-btn" class="toast-undo-btn" hidden>Hoàn tác</button>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
